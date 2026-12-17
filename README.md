@@ -1,16 +1,16 @@
 
 
-<!doctype html>
+<!DOCTYPE html>
 
 <html lang="ja">
 
 <head>
 
-<meta charset="utf-8">
+<meta charset="UTF-8">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Face Overlay Studio - AIなし</title>
+<title>Face Overlay Studio AUTO</title>
 
 <style>
 
@@ -18,31 +18,79 @@
 
 *{box-sizing:border-box}
 
-body{margin:0;padding:16px;background:#10141c;color:#eef3fb;font:15px system-ui,sans-serif}
+body{
 
-main{max-width:900px;margin:auto}
+ margin:0;padding:16px;background:#10141c;color:#eef3fb;
 
-h1{font-size:22px}
+ font:15px system-ui,sans-serif
 
-section{background:#1b2330;border:1px solid #344155;border-radius:12px;padding:15px;margin:14px 0}
+}
+
+main{max-width:950px;margin:auto}
+
+h1{font-size:23px}
+
+section{
+
+ background:#1b2330;border:1px solid #344155;
+
+ border-radius:12px;padding:16px;margin:14px 0
+
+}
 
 label{display:block;margin:12px 0 5px;color:#cbd5e1}
 
-input,button{width:100%;font:inherit;border-radius:8px;border:1px solid #46556b;padding:10px;background:#0e1520;color:#fff}
+input,button,select{
 
-button{background:#2563eb;border:0;font-weight:700;margin-top:12px}
+ width:100%;font:inherit;border-radius:8px;
 
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ border:1px solid #46556b;padding:10px;
 
-canvas{display:block;width:100%;max-height:65vh;object-fit:contain;background:#080b10;border-radius:8px}
+ background:#0e1520;color:white
 
-.muted{color:#aab7c8;font-size:13px;line-height:1.5}
+}
 
-.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+button{
+
+ background:#2563eb;border:0;font-weight:700;
+
+ margin-top:12px;cursor:pointer
+
+}
+
+button:disabled{opacity:.5}
+
+.grid,.controls{
+
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+
+ gap:12px
+
+}
 
 input[type=range]{padding:0}
 
-@media(max-width:560px){.grid,.controls{grid-template-columns:1fr}}
+canvas{
+
+ display:block;width:100%;max-height:65vh;
+
+ object-fit:contain;background:#080b10;border-radius:8px
+
+}
+
+.muted{color:#aab7c8;font-size:13px;line-height:1.6}
+
+.status{white-space:pre-wrap;line-height:1.6}
+
+.good{color:#75e0a0}
+
+.warn{color:#ffd38a}
+
+@media(max-width:560px){
+
+ .grid,.controls{grid-template-columns:1fr}
+
+}
 
 </style>
 
@@ -52,103 +100,133 @@ input[type=range]{padding:0}
 
 <main>
 
-<h1>Face Overlay Studio</h1>
+<h1>Face Overlay Studio AUTO</h1>
 
-<p class="muted">AI不使用・ブラウザ内処理の試作版。顔写真を動画に重ね、位置や大きさを手動調整します。</p>
+<p class="muted">
+
+MediaPipeによる顔認識・自動追跡対応版。
+
+動画と顔写真を読み込んでください。
+
+</p>
 
 <section>
 
-<label>元動画（MP4など）</label>
+ <label>元動画</label>
 
-<input id="videoFile" type="file" accept="video/*">
+ <input id="videoFile" type="file" accept="video/*">
 
-<label>差し替え用の顔写真</label>
+ <label>差し替え用の顔写真</label>
 
-<input id="faceFile" type="file" accept="image/*">
+ <input id="faceFile" type="file" accept="image/*">
 
-<div class="grid">
+ <div class="grid">
 
-<div>
+  <button id="loadAI">AI顔認識を読み込む</button>
 
-<label>動画再生</label>
+  <button id="play">再生 / 一時停止</button>
 
-<button id="play">再生 / 一時停止</button>
+ </div>
 
-</div>
+ <div class="grid">
 
-<div>
+  <button id="toggle">顔写真の表示 / 非表示</button>
 
-<label>顔写真の表示</label>
+  <button id="autoToggle">自動追跡 ON / OFF</button>
 
-<button id="toggle">表示 / 非表示</button>
+ </div>
 
-</div>
-
-</div>
+ <p id="aiStatus" class="muted">AIモデル未読み込み</p>
 
 </section>
 
 <section>
 
-<canvas id="view" width="960" height="540"></canvas>
+ <canvas id="view" width="960" height="540"></canvas>
 
-<p class="muted">動画を読み込むと表示されます。顔写真は丸く切り抜いて重ねます。スライダーで位置・サイズ・角度を調整してください。</p>
+ <p class="muted">
 
-<div class="controls">
+ 動画内の顔を認識し、顔写真を自動的に追従させます。
 
-<div>
+ </p>
 
-<label>X位置 <span id="xv">50</span>%</label>
+ <div class="controls">
 
-<input id="x" type="range" min="0" max="100" value="50">
+  <div>
 
-</div>
+   <label>X位置補正 <span id="xv">0</span></label>
 
-<div>
+   <input id="x" type="range" min="-200" max="200" value="0">
 
-<label>Y位置 <span id="yv">50</span>%</label>
+  </div>
 
-<input id="y" type="range" min="0" max="100" value="50">
+  <div>
 
-</div>
+   <label>Y位置補正 <span id="yv">0</span></label>
 
-<div>
+   <input id="y" type="range" min="-200" max="200" value="0">
 
-<label>サイズ <span id="sv">30</span>%</label>
+  </div>
 
-<input id="size" type="range" min="5" max="90" value="30">
+  <div>
 
-</div>
+   <label>サイズ調整 <span id="sv">100</span>%</label>
 
-<div>
+   <input id="size" type="range" min="50" max="180" value="100">
 
-<label>角度 <span id="rv">0</span>°</label>
+  </div>
 
-<input id="rot" type="range" min="-180" max="180" value="0">
+  <div>
 
-</div>
+   <label>角度補正 <span id="rv">0</span>°</label>
 
-<div>
+   <input id="rot" type="range" min="-180" max="180" value="0">
 
-<label>透明度 <span id="av">100</span>%</label>
+  </div>
 
-<input id="alpha" type="range" min="10" max="100" value="100">
+  <div>
 
-</div>
+   <label>透明度 <span id="av">100</span>%</label>
 
-</div>
+   <input id="alpha" type="range" min="10" max="100" value="100">
 
-<button id="export">合成動画を書き出す（WebM）</button>
+  </div>
 
-<p id="status" class="muted">動画と写真を選択してください。</p>
+ </div>
+
+ <button id="export">合成動画を書き出す（WebM）</button>
+
+ <p id="status" class="muted status">
+
+ 動画と写真を選択してください。
+
+ </p>
 
 </section>
 
 <section>
 
-<b>使い方・制限</b>
+ <b>自動追跡について</b>
 
-<p class="muted">これは顔認識・自動追従をしない簡易合成です。動画内で顔が動く場合は、再生しながら位置を合わせても追従しません。書き出しはブラウザが対応するWebM形式です。Safari/iPhoneでは録画機能が利用できない場合があります。</p>
+ <p class="muted">
+
+ ・顔の位置を自動検出します。<br>
+
+ ・顔の大きさに合わせて写真を調整します。<br>
+
+ ・顔の傾きに合わせて写真を回転させます。<br>
+
+ ・顔を見失った場合は、再検出を試みます。<br>
+
+ ・手動の位置・サイズ調整も併用できます。
+
+ </p>
+
+ <p class="warn">
+
+ 注意：このバージョンは顔写真を楕円形に切り抜いて追従させる方式です。目・口・表情・顔の立体形状を変換する本格的な顔交換ではありません。
+
+ </p>
 
 </section>
 
@@ -158,79 +236,385 @@ input[type=range]{padding:0}
 
 </main>
 
-<script>
+<script type="module">
 
-const $=id=>document.getElementById(id),
+import {
 
-video=$('video'),
+ FilesetResolver,
 
-face=$('face'),
+ FaceLandmarker
 
-canvas=$('view'),
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
 
-ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
 
-let showFace=true,raf=0;
+const video=$("video");
+
+const face=$("face");
+
+const canvas=$("view");
+
+const ctx=canvas.getContext("2d");
+
+let landmarker=null;
+
+let showFace=true;
+
+let autoTrack=true;
+
+let detected=null;
+
+let smooth=null;
+
+let lastDetect=0;
+
+let lastVideoTime=-1;
+
+let raf=0;
+
+let videoURL=null;
+
+let faceURL=null;
+
+let recorder=null;
+
+function status(s){
+
+ $("status").textContent=s;
+
+}
+
+function aiStatus(s){
+
+ $("aiStatus").textContent=s;
+
+}
+
+function getVideoLayout(){
+
+ const vw=video.videoWidth;
+
+ const vh=video.videoHeight;
+
+ const scale=Math.min(
+
+  canvas.width/vw,
+
+  canvas.height/vh
+
+ );
+
+ const dw=vw*scale;
+
+ const dh=vh*scale;
+
+ return {
+
+  scale,
+
+  x:(canvas.width-dw)/2,
+
+  y:(canvas.height-dh)/2,
+
+  w:dw,
+
+  h:dh
+
+ };
+
+}
+
+async function loadAI(){
+
+ if(landmarker)return;
+
+ $("loadAI").disabled=true;
+
+ aiStatus("AIモデルを読み込み中です…");
+
+ try{
+
+  const vision=await FilesetResolver.forVisionTasks(
+
+   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+
+  );
+
+  landmarker=await FaceLandmarker.createFromOptions(
+
+   vision,
+
+   {
+
+    baseOptions:{
+
+     modelAssetPath:
+
+      "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+
+     delegate:"GPU"
+
+    },
+
+    runningMode:"VIDEO",
+
+    numFaces:1,
+
+    minFaceDetectionConfidence:0.5,
+
+    minFacePresenceConfidence:0.5,
+
+    minTrackingConfidence:0.5
+
+   }
+
+  );
+
+  aiStatus("AI顔認識の準備完了！");
+
+  status("AI顔認識が使用できます。動画を再生してください。");
+
+ }catch(e){
+
+  console.error(e);
+
+  aiStatus("読み込み失敗："+e.message);
+
+  status("AI読み込みに失敗しました。通信環境を確認してください。");
+
+ }finally{
+
+  $("loadAI").disabled=false;
+
+ }
+
+}
+
+function detectFace(now){
+
+ if(!landmarker || !autoTrack)return;
+
+ if(video.readyState<2)return;
+
+ if(video.currentTime===lastVideoTime)return;
+
+ if(now-lastDetect<66)return;
+
+ lastDetect=now;
+
+ lastVideoTime=video.currentTime;
+
+ try{
+
+  const result=landmarker.detectForVideo(video,now);
+
+  const landmarks=result.faceLandmarks?.[0];
+
+  if(!landmarks){
+
+   detected=null;
+
+   return;
+
+  }
+
+  let minX=1,minY=1,maxX=0,maxY=0;
+
+  for(const p of landmarks){
+
+   minX=Math.min(minX,p.x);
+
+   minY=Math.min(minY,p.y);
+
+   maxX=Math.max(maxX,p.x);
+
+   maxY=Math.max(maxY,p.y);
+
+  }
+
+  const leftEye=landmarks[33];
+
+  const rightEye=landmarks[263];
+
+  const angle=Math.atan2(
+
+   rightEye.y-leftEye.y,
+
+   rightEye.x-leftEye.x
+
+  );
+
+  const cx=(minX+maxX)/2;
+
+  const cy=(minY+maxY)/2;
+
+  const width=maxX-minX;
+
+  const height=maxY-minY;
+
+  const target={
+
+   x:cx,
+
+   y:cy,
+
+   w:width,
+
+   h:height,
+
+   angle
+
+  };
+
+  if(!smooth){
+
+   smooth={...target};
+
+  }else{
+
+   const k=0.38;
+
+   smooth.x+=(target.x-smooth.x)*k;
+
+   smooth.y+=(target.y-smooth.y)*k;
+
+   smooth.w+=(target.w-smooth.w)*k;
+
+   smooth.h+=(target.h-smooth.h)*k;
+
+   let diff=target.angle-smooth.angle;
+
+   while(diff>Math.PI)diff-=Math.PI*2;
+
+   while(diff< -Math.PI)diff+=Math.PI*2;
+
+   smooth.angle+=diff*k;
+
+  }
+
+  detected=smooth;
+
+ }catch(e){
+
+  console.warn("顔検出エラー",e);
+
+ }
+
+}
 
 function draw(){
 
- const w=canvas.width,h=canvas.height;
+ const w=canvas.width;
+
+ const h=canvas.height;
 
  ctx.clearRect(0,0,w,h);
 
- ctx.fillStyle='#080b10';
+ ctx.fillStyle="#080b10";
 
  ctx.fillRect(0,0,w,h);
 
  if(video.readyState>=2){
 
-  const scale=Math.min(w/video.videoWidth,h/video.videoHeight);
+  const layout=getVideoLayout();
 
-  const dw=video.videoWidth*scale;
+  ctx.drawImage(
 
-  const dh=video.videoHeight*scale;
+   video,
 
-  ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh);
+   layout.x,
 
- }
+   layout.y,
 
- if(showFace&&face.complete&&face.naturalWidth){
+   layout.w,
 
-  const diameter=Math.min(w,h)*Number($('size').value)/100;
-
-  const cx=w*Number($('x').value)/100;
-
-  const cy=h*Number($('y').value)/100;
-
-  ctx.save();
-
-  ctx.globalAlpha=Number($('alpha').value)/100;
-
-  ctx.translate(cx,cy);
-
-  ctx.rotate(Number($('rot').value)*Math.PI/180);
-
-  ctx.beginPath();
-
-  ctx.arc(0,0,diameter/2,0,Math.PI*2);
-
-  ctx.clip();
-
-  const s=Math.max(
-
-   diameter/face.naturalWidth,
-
-   diameter/face.naturalHeight
+   layout.h
 
   );
 
-  const fw=face.naturalWidth*s;
+  detectFace(performance.now());
 
-  const fh=face.naturalHeight*s;
+  if(showFace && face.complete && face.naturalWidth){
 
-  ctx.drawImage(face,-fw/2,-fh/2,fw,fh);
+   let cx=w/2;
 
-  ctx.restore();
+   let cy=h/2;
+
+   let fw=150;
+
+   let fh=180;
+
+   let angle=0;
+
+   if(autoTrack && detected){
+
+    cx=layout.x+detected.x*video.videoWidth*layout.scale;
+
+    cy=layout.y+detected.y*video.videoHeight*layout.scale;
+
+    fw=detected.w*video.videoWidth*layout.scale*1.2;
+
+    fh=detected.h*video.videoHeight*layout.scale*1.2;
+
+    angle=detected.angle;
+
+   }
+
+   cx+=Number($("x").value);
+
+   cy+=Number($("y").value);
+
+   const factor=Number($("size").value)/100;
+
+   fw*=factor;
+
+   fh*=factor;
+
+   angle+=Number($("rot").value)*Math.PI/180;
+
+   ctx.save();
+
+   ctx.globalAlpha=Number($("alpha").value)/100;
+
+   ctx.translate(cx,cy);
+
+   ctx.rotate(angle);
+
+   ctx.beginPath();
+
+   ctx.ellipse(0,0,fw/2,fh/2,0,0,Math.PI*2);
+
+   ctx.clip();
+
+   const scale=Math.max(
+
+    fw/face.naturalWidth,
+
+    fh/face.naturalHeight
+
+   );
+
+   const dw=face.naturalWidth*scale;
+
+   const dh=face.naturalHeight*scale;
+
+   ctx.drawImage(
+
+    face,
+
+    -dw/2,
+
+    -dh/2,
+
+    dw,
+
+    dh
+
+   );
+
+   ctx.restore();
+
+  }
 
  }
 
@@ -240,159 +624,265 @@ function draw(){
 
 function updateLabels(){
 
- for(const [id,suffix] of [
+ const map={
 
-  ['xv','%'],['yv','%'],['sv','%'],['rv','°'],['av','%']
+  xv:["x",""],
 
- ]){
+  yv:["y",""],
 
-  const inputId={
+  sv:["size","%"],
 
-   xv:'x',yv:'y',sv:'size',rv:'rot',av:'alpha'
+  rv:["rot","°"],
 
-  }[id];
+  av:["alpha","%"]
 
-  $(id).textContent=$(inputId).value+suffix;
+ };
+
+ for(const id in map){
+
+  const [input,suffix]=map[id];
+
+  $(id).textContent=$(input).value+suffix;
 
  }
 
 }
 
-['x','y','size','rot','alpha'].forEach(id=>{
+["x","y","size","rot","alpha"].forEach(id=>{
 
- $(id).addEventListener('input',updateLabels);
-
-});
-
-$('videoFile').addEventListener('change',e=>{
-
- const f=e.target.files[0];
-
- if(f){
-
-  video.src=URL.createObjectURL(f);
-
-  video.load();
-
-  $('status').textContent='動画を読み込みました。';
-
- }
+ $(id).addEventListener("input",updateLabels);
 
 });
 
-$('faceFile').addEventListener('change',e=>{
+$("loadAI").onclick=loadAI;
 
- const f=e.target.files[0];
+$("videoFile").onchange=e=>{
 
- if(f){
+ const file=e.target.files[0];
 
-  face.src=URL.createObjectURL(f);
+ if(!file)return;
 
-  $('status').textContent='顔写真を読み込みました。';
+ if(videoURL)URL.revokeObjectURL(videoURL);
 
- }
+ videoURL=URL.createObjectURL(file);
 
-});
+ video.src=videoURL;
 
-$('play').onclick=()=>{
+ video.load();
 
- video.paused?video.play():video.pause();
+ detected=null;
+
+ smooth=null;
+
+ lastVideoTime=-1;
+
+ status("動画を読み込みました。");
 
 };
 
-$('toggle').onclick=()=>{
+$("faceFile").onchange=e=>{
+
+ const file=e.target.files[0];
+
+ if(!file)return;
+
+ if(faceURL)URL.revokeObjectURL(faceURL);
+
+ faceURL=URL.createObjectURL(file);
+
+ face.src=faceURL;
+
+ status("顔写真を読み込みました。");
+
+};
+
+$("play").onclick=()=>{
+
+ if(!video.src){
+
+  status("先に動画を選択してください。");
+
+  return;
+
+ }
+
+ if(video.paused){
+
+  video.play().catch(e=>status("再生エラー："+e.message));
+
+ }else{
+
+  video.pause();
+
+ }
+
+};
+
+$("toggle").onclick=()=>{
 
  showFace=!showFace;
 
 };
 
-$('export').onclick=()=>{
+$("autoToggle").onclick=()=>{
+
+ autoTrack=!autoTrack;
+
+ if(!autoTrack){
+
+  detected=null;
+
+  smooth=null;
+
+  aiStatus("自動追跡 OFF");
+
+ }else{
+
+  lastVideoTime=-1;
+
+  aiStatus("自動追跡 ON");
+
+ }
+
+};
+
+$("export").onclick=async()=>{
 
  if(!video.src){
 
-  $('status').textContent='先に動画を選択してください。';
+  status("動画を選択してください。");
 
   return;
 
  }
 
- if(!canvas.captureStream||!window.MediaRecorder){
+ if(!face.src){
 
-  $('status').textContent='このブラウザは動画書き出しに対応していません。PC版Chrome/Edgeをお試しください。';
+  status("顔写真を選択してください。");
 
   return;
 
  }
 
- const stream=canvas.captureStream(30);
+ if(!canvas.captureStream || !window.MediaRecorder){
 
- if(video.captureStream){
+  status("このブラウザは動画書き出しに対応していません。");
 
-  try{
-
-   video.captureStream().getAudioTracks().forEach(t=>stream.addTrack(t));
-
-  }catch(e){}
+  return;
 
  }
-
- let recorder;
 
  try{
 
-  recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
+  video.pause();
 
- }catch(e){
+  video.currentTime=0;
 
-  recorder=new MediaRecorder(stream);
+  await new Promise(resolve=>{
 
- }
+   if(video.readyState>=2)resolve();
 
- const chunks=[];
-
- recorder.ondataavailable=e=>{
-
-  if(e.data.size)chunks.push(e.data);
-
- };
-
- recorder.onstop=()=>{
-
-  const blob=new Blob(chunks,{
-
-   type:recorder.mimeType||'video/webm'
+   else video.onloadeddata=resolve;
 
   });
 
-  const url=URL.createObjectURL(blob);
+  const stream=canvas.captureStream(30);
 
-  const a=document.createElement('a');
+  if(video.captureStream){
 
-  a.href=url;
+   try{
 
-  a.download='face-overlay.webm';
+    video.captureStream().getAudioTracks().forEach(track=>{
 
-  a.click();
+     stream.addTrack(track);
 
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+    });
 
-  $('status').textContent='書き出しが完了しました。';
+   }catch(e){
 
- };
+    console.warn("音声取得不可",e);
 
- video.currentTime=0;
+   }
 
- video.play();
+  }
 
- recorder.start();
+  const mimeTypes=[
 
- $('status').textContent='録画中…動画が終わると自動保存します。';
+   "video/webm;codecs=vp9",
 
- video.onended=()=>{
+   "video/webm;codecs=vp8",
 
-  if(recorder.state!=='inactive')recorder.stop();
+   "video/webm"
 
- };
+  ];
+
+  const mime=mimeTypes.find(t=>MediaRecorder.isTypeSupported(t));
+
+  recorder=new MediaRecorder(
+
+   stream,
+
+   mime?{mimeType:mime}:{}
+
+  );
+
+  const chunks=[];
+
+  recorder.ondataavailable=e=>{
+
+   if(e.data.size)chunks.push(e.data);
+
+  };
+
+  recorder.onstop=()=>{
+
+   const blob=new Blob(chunks,{
+
+    type:recorder.mimeType||"video/webm"
+
+   });
+
+   const url=URL.createObjectURL(blob);
+
+   const a=document.createElement("a");
+
+   a.href=url;
+
+   a.download="face-overlay-auto.webm";
+
+   a.click();
+
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+
+   stream.getTracks().forEach(t=>t.stop());
+
+   status("動画の書き出しが完了しました！");
+
+  };
+
+  video.onended=()=>{
+
+   if(recorder && recorder.state!=="inactive"){
+
+    recorder.stop();
+
+   }
+
+  };
+
+  await video.play();
+
+  recorder.start();
+
+  status("録画中…動画が終了すると自動保存します。");
+
+ }catch(e){
+
+  console.error(e);
+
+  status("書き出しエラー："+e.message);
+
+ }
 
 };
 
